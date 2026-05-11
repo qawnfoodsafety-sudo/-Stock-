@@ -1,0 +1,594 @@
+
+<h2 class="sr-only">ระบบจัดการ Stock วัตถุดิบ พร้อมบันทึกต้นทุนรายวัน</h2>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.app{padding:.75rem 0 2rem}
+.header{background:#1D9E75;border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.header-left{display:flex;align-items:center;gap:10px}
+.header-icon{width:40px;height:40px;border-radius:10px;background:#5DCAA5;display:flex;align-items:center;justify-content:center;font-size:20px;color:#04342C}
+.header-title{font-size:18px;font-weight:500;color:#E1F5EE}
+.header-sub{font-size:12px;color:#9FE1CB;margin-top:1px}
+.nav-tabs{display:flex;gap:4px;background:rgba(255,255,255,.15);border-radius:8px;padding:3px}
+.nav-tab{padding:6px 14px;border-radius:6px;font-size:13px;cursor:pointer;border:none;background:transparent;color:#9FE1CB;font-weight:500;transition:all .15s}
+.nav-tab.active{background:#fff;color:#0F6E56}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:1rem}
+.scard{border-radius:var(--border-radius-md);padding:.75rem 1rem;border:0.5px solid}
+.scard-green{background:#EAF3DE;border-color:#97C459}
+.scard-amber{background:#FAEEDA;border-color:#EF9F27}
+.scard-red{background:#FCEBEB;border-color:#F09595}
+.scard-teal{background:#E1F5EE;border-color:#5DCAA5}
+.scard-purple{background:#EEEDFE;border-color:#AFA9EC}
+.scard-label{font-size:11px;font-weight:500;margin-bottom:3px}
+.scard-green .scard-label{color:#3B6D11}
+.scard-amber .scard-label{color:#854F0B}
+.scard-red .scard-label{color:#A32D2D}
+.scard-teal .scard-label{color:#0F6E56}
+.scard-purple .scard-label{color:#534AB7}
+.scard-value{font-size:22px;font-weight:500}
+.scard-green .scard-value{color:#27500A}
+.scard-amber .scard-value{color:#633806}
+.scard-red .scard-value{color:#791F1F}
+.scard-teal .scard-value{color:#085041}
+.scard-purple .scard-value{color:#3C3489}
+.scard-sub{font-size:11px;margin-top:2px;color:inherit;opacity:.7}
+.toolbar{display:flex;gap:8px;margin-bottom:.75rem;flex-wrap:wrap;align-items:center}
+.toolbar input,.toolbar select{font-size:13px;padding:6px 10px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary)}
+.toolbar input{flex:1;min-width:160px}
+.btn{padding:6px 14px;border-radius:var(--border-radius-md);font-size:13px;cursor:pointer;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);font-weight:500;transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--color-background-secondary)}
+.btn-teal{background:#1D9E75;color:#fff;border-color:#1D9E75}
+.btn-teal:hover{background:#0F6E56}
+.btn-in{background:#E1F5EE;color:#085041;border-color:#5DCAA5}
+.btn-in:hover{background:#9FE1CB}
+.btn-out{background:#FAECE7;color:#712B13;border-color:#F0997B}
+.btn-out:hover{background:#F5C4B3}
+.btn-sm{padding:4px 9px;font-size:12px}
+.tbl-wrap{overflow-x:auto;border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-tertiary)}
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+th{background:#EAF3DE;color:#3B6D11;font-weight:500;padding:8px 10px;text-align:left;border-bottom:0.5px solid #C0DD97;font-size:12px}
+td{padding:7px 10px;border-bottom:0.5px solid var(--color-border-tertiary);color:var(--color-text-primary);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--color-background-secondary)}
+.badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:20px;font-weight:500}
+.bA{background:#EAF3DE;color:#3B6D11}
+.bB{background:#E6F1FB;color:#185FA5}
+.bC{background:#FAEEDA;color:#854F0B}
+.bD{background:#EEEDFE;color:#534AB7}
+.bE{background:#E1F5EE;color:#0F6E56}
+.bF{background:#FBEAF0;color:#993556}
+.bO{background:#F1EFE8;color:#5F5E5A}
+.qty-ok{color:#27500A;font-weight:500}
+.qty-low{color:#791F1F;font-weight:500}
+.qty-zero{color:#888780}
+.name-cell{display:flex;flex-direction:column;gap:1px}
+.subname{font-size:11px;color:var(--color-text-secondary)}
+.section-hidden{display:none}
+.cost-summary{background:#EAF3DE;border:0.5px solid #97C459;border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:1rem}
+.cost-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;flex-wrap:wrap;gap:8px}
+.cost-title{font-size:15px;font-weight:500;color:#27500A}
+.cost-date{font-size:12px;color:#3B6D11}
+.cost-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.cost-mini{background:#fff;border:0.5px solid #C0DD97;border-radius:var(--border-radius-md);padding:.5rem .75rem}
+.cost-mini-label{font-size:11px;color:#3B6D11;margin-bottom:2px}
+.cost-mini-val{font-size:16px;font-weight:500;color:#085041}
+.log-in td:first-child{border-left:3px solid #1D9E75}
+.log-out td:first-child{border-left:3px solid #D85A30}
+.log-cost td:first-child{border-left:3px solid #534AB7}
+.empty{text-align:center;color:var(--color-text-secondary);padding:2rem;font-size:13px}
+.modal-wrap{display:none;align-items:flex-start;justify-content:center;padding-top:1rem;min-height:400px}
+.modal-wrap.open{display:flex}
+.modal{background:var(--color-background-primary);border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-secondary);padding:1.25rem;width:360px;max-width:100%}
+.modal h3{font-size:15px;font-weight:500;margin-bottom:1rem;color:var(--color-text-primary)}
+.fg{margin-bottom:10px}
+.fg label{display:block;font-size:12px;color:var(--color-text-secondary);margin-bottom:3px}
+.fg input,.fg select,.fg textarea{width:100%;font-size:13px;padding:6px 9px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary)}
+.fg textarea{resize:vertical;min-height:52px}
+.modal-info{background:#E1F5EE;border-radius:var(--border-radius-md);padding:.5rem .75rem;font-size:12px;color:#085041;margin-bottom:10px}
+.modal-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:.75rem}
+.cost-bar{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.cost-bar-label{font-size:12px;color:#3B6D11;width:90px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cost-bar-track{flex:1;height:8px;background:#C0DD97;border-radius:4px;overflow:hidden}
+.cost-bar-fill{height:100%;background:#1D9E75;border-radius:4px;transition:width .3s}
+.cost-bar-val{font-size:12px;color:#27500A;font-weight:500;min-width:55px;text-align:right}
+.date-filter{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cost-cat-section{margin-bottom:.5rem}
+.modal-top-strip{height:4px;border-radius:4px;margin-bottom:12px}
+.strip-in{background:#1D9E75}
+.strip-out{background:#D85A30}
+.strip-cost{background:#534AB7}
+</style>
+
+<div class="app">
+<div class="header">
+  <div class="header-left">
+    <div class="header-icon"><i class="ti ti-package" aria-hidden="true"></i></div>
+    <div>
+      <div class="header-title">ระบบ Stock วัตถุดิบ</div>
+      <div class="header-sub">บันทึกรับ-จ่าย และติดตามต้นทุน</div>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showTab('stock')"><i class="ti ti-archive" aria-hidden="true" style="font-size:14px;margin-right:4px"></i>คลัง</button>
+    <button class="nav-tab" onclick="showTab('cost')"><i class="ti ti-coin" aria-hidden="true" style="font-size:14px;margin-right:4px"></i>ต้นทุน</button>
+    <button class="nav-tab" onclick="showTab('log')"><i class="ti ti-history" aria-hidden="true" style="font-size:14px;margin-right:4px"></i>ประวัติ</button>
+  </div>
+</div>
+
+<div id="tab-stock">
+  <div class="stats-row" id="stats-row"></div>
+  <div class="toolbar">
+    <input id="q" type="text" placeholder="ค้นหาชื่อสินค้า..." oninput="renderStock()">
+    <select id="fcat" onchange="renderStock()">
+      <option value="">ทุกหมวด</option>
+      <option value="A">A – ขนมปัง</option>
+      <option value="B">B – ซอส/ไส้/เนย</option>
+      <option value="C">C – ของแห้ง/ทอด</option>
+      <option value="D">D – แพ็คเกจ</option>
+      <option value="E">E – น้ำ/เครื่องดื่ม</option>
+      <option value="F">F – ไอติม</option>
+      <option value="O">O – อื่นๆ</option>
+    </select>
+    <select id="fst" onchange="renderStock()">
+      <option value="">ทุกสถานะ</option>
+      <option value="low">ใกล้หมด</option>
+      <option value="zero">หมดสต็อก</option>
+    </select>
+    <button class="btn btn-teal" onclick="openModal('in',null)"><i class="ti ti-plus" aria-hidden="true"></i> รับสินค้า</button>
+    <button class="btn" onclick="openModal('cost-buy',null)" style="border-color:#AFA9EC;color:#3C3489;background:#EEEDFE"><i class="ti ti-receipt" aria-hidden="true"></i> บันทึกซื้อ</button>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th style="width:34%">สินค้า</th>
+        <th style="width:10%">หมวด</th>
+        <th style="width:13%">ราคา/หน่วย</th>
+        <th style="width:13%">หน่วยซื้อ</th>
+        <th style="width:12%">คงเหลือ</th>
+        <th style="width:18%;text-align:right">จัดการ</th>
+      </tr></thead>
+      <tbody id="stock-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="tab-cost" class="section-hidden">
+  <div class="cost-summary" id="today-summary"></div>
+  <div style="margin-bottom:.75rem">
+    <div style="font-size:14px;font-weight:500;color:var(--color-text-primary);margin-bottom:.5rem"><i class="ti ti-chart-bar" aria-hidden="true" style="font-size:15px;vertical-align:-2px;margin-right:6px;color:#1D9E75"></i>ต้นทุนตามหมวดหมู่ (ทุกการซื้อ)</div>
+    <div id="cat-bars"></div>
+  </div>
+  <div style="font-size:14px;font-weight:500;color:var(--color-text-primary);margin-bottom:.5rem"><i class="ti ti-list" aria-hidden="true" style="font-size:15px;vertical-align:-2px;margin-right:6px;color:#1D9E75"></i>รายการซื้อทั้งหมด</div>
+  <div class="date-filter" style="margin-bottom:.75rem">
+    <select id="cost-date-filter" onchange="renderCost()" style="font-size:13px;padding:5px 9px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary)">
+      <option value="all">ทุกวัน</option>
+      <option value="today" selected>วันนี้</option>
+      <option value="week">7 วันล่าสุด</option>
+    </select>
+    <button class="btn btn-teal btn-sm" onclick="openModal('cost-buy',null)"><i class="ti ti-plus" aria-hidden="true"></i> บันทึกซื้อ</button>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th style="width:22%">วันเวลา</th>
+        <th style="width:28%">สินค้า</th>
+        <th style="width:12%">จำนวน</th>
+        <th style="width:15%">ราคา/หน่วย</th>
+        <th style="width:15%">รวม</th>
+        <th style="width:8%">หมายเหตุ</th>
+      </tr></thead>
+      <tbody id="cost-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="tab-log" class="section-hidden">
+  <div class="toolbar">
+    <input id="lq" type="text" placeholder="ค้นหา..." oninput="renderLog()">
+    <select id="ltype" onchange="renderLog()" style="font-size:13px;padding:6px 9px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary)">
+      <option value="">ทั้งหมด</option>
+      <option value="in">รับเข้า</option>
+      <option value="out">จ่ายออก</option>
+    </select>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th style="width:22%">วันเวลา</th>
+        <th style="width:32%">สินค้า</th>
+        <th style="width:13%">ประเภท</th>
+        <th style="width:11%">จำนวน</th>
+        <th style="width:22%">หมายเหตุ</th>
+      </tr></thead>
+      <tbody id="log-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal-wrap" id="mwrap">
+  <div class="modal">
+    <div class="modal-top-strip" id="mstrip"></div>
+    <h3 id="mtitle">รับสินค้า</h3>
+    <div class="modal-info" id="minfo" style="display:none"></div>
+    <div class="fg"><label>เลือกสินค้า</label><select id="mprod" onchange="onProdChange()"></select></div>
+    <div class="fg" id="mqty-wrap"><label>จำนวน</label><input type="number" id="mqty" min="0.01" step="0.01" placeholder="0" oninput="onQtyChange()"></div>
+    <div class="fg" id="mprice-wrap" style="display:none"><label>ราคาต่อหน่วย (฿)</label><input type="number" id="mprice" min="0" step="0.01" placeholder="ราคา" oninput="onPriceChange()"></div>
+    <div class="fg" id="mtotal-row" style="display:none">
+      <label>รวมเป็นเงิน</label>
+      <div style="font-size:18px;font-weight:500;color:#27500A;padding:4px 0" id="mtotal">฿0</div>
+    </div>
+    <div class="fg"><label>หมายเหตุ (ไม่บังคับ)</label><textarea id="mnote" placeholder="เช่น ซื้อจากร้าน X"></textarea></div>
+    <div class="modal-acts">
+      <button class="btn" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn btn-teal" id="msubmit" onclick="submitModal()">บันทึก</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const P=[
+{id:'p1',n:'ขนมปังแพ',c:'A',cn:'ขนมปัง',pu:'แพ็ก',uu:'ก้อน',cv:6,cost:45},
+{id:'p2',n:'ปังแผ่นสีเงิน',c:'A',cn:'ขนมปัง',pu:'แถว',uu:'แผ่น',cv:11,cost:70},
+{id:'p3',n:'ปังโทสสีทอง',c:'A',cn:'ขนมปัง',pu:'แถว',uu:'แผ่น',cv:11,cost:100},
+{id:'p4',n:'ปังชาโคลสีทอง',c:'A',cn:'ขนมปัง',pu:'แถว',uu:'แผ่น',cv:11,cost:100},
+{id:'p5',n:'ปังกะโหลกสีเขียว',c:'A',cn:'ขนมปัง',pu:'แถว',uu:'แผ่น',cv:5,cost:50},
+{id:'p6',n:'ฮันนี่โทส',c:'A',cn:'ขนมปัง',pu:'ถุง',uu:'ชิ้น',cv:4,cost:88},
+{id:'p7',n:'ครัวซอง',c:'A',cn:'ขนมปัง',pu:'แพ็ค',uu:'ชิ้น',cv:1,cost:280},
+{id:'p8',n:'ชีสโตะ',c:'B',cn:'ซอสขนมปัง',pu:'ถุง',uu:'ถุง',cv:2,cost:165},
+{id:'p9',n:'ลูกเกด',c:'B',cn:'ซอสขนมปัง',pu:'กก.',uu:'กก.',cv:1,cost:100},
+{id:'p10',n:'แยมบลูเบอรี่',c:'B',cn:'ซอสขนมปัง',pu:'กระปุก',uu:'กระปุก',cv:1,cost:185},
+{id:'p11',n:'แยมส้ม',c:'B',cn:'ซอสขนมปัง',pu:'กระปุก',uu:'กระปุก',cv:1,cost:185},
+{id:'p12',n:'มายองเนส',c:'B',cn:'ซอสขนมปัง',pu:'ถุง',uu:'ถุง',cv:1,cost:59},
+{id:'p13',n:'ซอสมะเขือเทศ',c:'B',cn:'ซอสขนมปัง',pu:'ถุง',uu:'ถุง',cv:1,cost:55},
+{id:'p14',n:'ซอสพิซซ่า',c:'B',cn:'ซอสขนมปัง',pu:'ถุง',uu:'ถุง',cv:1,cost:89},
+{id:'p15',n:'พริกเผา',c:'B',cn:'ซอสขนมปัง',pu:'ถุง',uu:'ถุง',cv:1,cost:65},
+{id:'p16',n:'ข้าวโพดแช่แข็ง',c:'B',cn:'ซอสขนมปัง',pu:'ถุง',uu:'ถุง',cv:1,cost:69},
+{id:'p17',n:'ปูอัด',c:'B',cn:'ซอสขนมปัง',pu:'แพ็ค',uu:'แพ็ค',cv:1,cost:135},
+{id:'p18',n:'เนยกระเทียม',c:'B',cn:'ซอสขนมปัง',pu:'กระปุก',uu:'กระปุก',cv:1,cost:165},
+{id:'p19',n:'มะพร้าวเส้น',c:'B',cn:'ซอสขนมปัง',pu:'ถุง',uu:'ถุง',cv:1,cost:149},
+{id:'p20',n:'ซอสสตรอว์เบอร์รี่',c:'B',cn:'ซอสขนมปัง',pu:'แกลลอน',uu:'แกลลอน',cv:1,cost:245},
+{id:'p21',n:'คาราเมลไซรัป',c:'B',cn:'ซอสขนมปัง',pu:'ขวด',uu:'ขวด',cv:1,cost:185},
+{id:'p22',n:'ผงคุกกี้ Oreo Crumbs',c:'B',cn:'ซอสขนมปัง',pu:'ถุง',uu:'ถุง',cv:1,cost:165},
+{id:'p23',n:'เนยตรานมสดพระนคร',c:'B',cn:'เนย',pu:'กก.',uu:'กก.',cv:1,cost:175},
+{id:'p24',n:'แป้งกวนไส้มะพร้าว',c:'B',cn:'แป้ง',pu:'ถุง',uu:'ถุง',cv:1,cost:37},
+{id:'p25',n:'ซอสช็อคโกแลต',c:'B',cn:'ไส้',pu:'ถุง',uu:'ถุง',cv:1,cost:0},
+{id:'p26',n:'ไก่หยองโอชา',c:'B',cn:'ไส้',pu:'ถุง',uu:'ถุง',cv:1,cost:150},
+{id:'p27',n:'นูเทลล่า 780g',c:'B',cn:'ไส้',pu:'กระปุก',uu:'กระปุก',cv:1,cost:400},
+{id:'p28',n:'โอวัลตินครันชี่ 360g',c:'B',cn:'ไส้',pu:'กระปุก',uu:'กระปุก',cv:1,cost:300},
+{id:'p29',n:'เนยถั่ว 454g',c:'B',cn:'ไส้',pu:'กระปุก',uu:'กระปุก',cv:1,cost:177},
+{id:'p30',n:'ฝอยทอง',c:'B',cn:'ไส้',pu:'แพ็ค',uu:'แพ็ค',cv:1,cost:95},
+{id:'p31',n:'กล้วยหอม',c:'B',cn:'ไส้',pu:'หวี',uu:'ลูก',cv:1,cost:45},
+{id:'p32',n:'วิปครีม Non-Dairy',c:'B',cn:'ไส้',pu:'กล่อง',uu:'กล่อง',cv:1,cost:145},
+{id:'p33',n:'ไส้ใบเตย',c:'B',cn:'ไส้กวน',pu:'ถุง',uu:'ถุง',cv:1,cost:110},
+{id:'p34',n:'ไส้ชาไทย',c:'B',cn:'ไส้กวน',pu:'ถุง',uu:'ถุง',cv:1,cost:110},
+{id:'p35',n:'ไส้ฮอกไกโด',c:'B',cn:'ไส้กวน',pu:'ถุง',uu:'ถุง',cv:1,cost:110},
+{id:'p36',n:'ไส้ช็อกโกแลต',c:'B',cn:'ไส้กวน',pu:'ถุง',uu:'ถุง',cv:1,cost:110},
+{id:'p37',n:'ไส้เผือกหอม',c:'B',cn:'ไส้กวน',pu:'ถุง',uu:'ถุง',cv:1,cost:110},
+{id:'p38',n:'ไส้ไข่เค็ม',c:'B',cn:'ไส้กวน',pu:'ถุง',uu:'ถุง',cv:1,cost:110},
+{id:'p39',n:'ไส้โอวัลติน',c:'B',cn:'ไส้กวน',pu:'ถุง',uu:'ถุง',cv:1,cost:110},
+{id:'p40',n:'ไส้คัสตาร์ดครีม',c:'B',cn:'ไส้กวน',pu:'ถุง',uu:'ถุง',cv:1,cost:110},
+{id:'p41',n:'มาสเมโลหัวใจ',c:'C',cn:'ของแห้ง',pu:'ถุง',uu:'ถุง',cv:1,cost:42},
+{id:'p42',n:'มาสเมโลเกลียว',c:'C',cn:'ของแห้ง',pu:'ถุง',uu:'ถุง',cv:1,cost:42},
+{id:'p43',n:'เรนโบว์ช็อคไรซ์',c:'C',cn:'ของแห้ง',pu:'ถุง',uu:'ถุง',cv:1,cost:100},
+{id:'p44',n:'เรนโบว์สี',c:'C',cn:'ของแห้ง',pu:'ถุง',uu:'ถุง',cv:1,cost:100},
+{id:'p45',n:'น้ำตาลทรายแดง',c:'C',cn:'ของแห้ง',pu:'ถุง',uu:'ถุง',cv:1,cost:35},
+{id:'p46',n:'ไอซิ่ง',c:'C',cn:'ของแห้ง',pu:'ถุง',uu:'ถุง',cv:1,cost:45},
+{id:'p47',n:'เกลือเม็ดละเอียด',c:'C',cn:'ของแห้ง',pu:'ถุง',uu:'ถุง',cv:1,cost:25},
+{id:'p48',n:'อัลมอนด์สไลด์',c:'C',cn:'ของแห้ง',pu:'ถุง',uu:'ถุง',cv:1,cost:385},
+{id:'p49',n:'คอนเฟลค',c:'C',cn:'ของแห้ง',pu:'ถุง',uu:'ถุง',cv:1,cost:125},
+{id:'p50',n:'น้ำตาลทรายขาว 1kg',c:'C',cn:'ของแห้ง',pu:'ถุง',uu:'ถุง',cv:1,cost:28},
+{id:'p51',n:'เกลือปรุงทิพย์',c:'C',cn:'ของแห้ง',pu:'ขวด',uu:'ขวด',cv:1,cost:15},
+{id:'p52',n:'ผงวานิลลา',c:'C',cn:'ของแห้ง',pu:'ซอง',uu:'ซอง',cv:1,cost:35},
+{id:'p53',n:'นักเก็ต',c:'C',cn:'ทอด',pu:'แพ็ค',uu:'แพ็ค',cv:1,cost:145},
+{id:'p54',n:'เฟรนฟราย',c:'C',cn:'ทอด',pu:'ถุง',uu:'ถุง',cv:1,cost:95},
+{id:'p55',n:'จูนิเปอร์ท็อปปิ้งคาราเมล',c:'C',cn:'ท็อปปิ้ง',pu:'กระปุก',uu:'กระปุก',cv:1,cost:145},
+{id:'p56',n:'จูนิเปอร์ท็อปปิ้งสตอเบอรี่',c:'C',cn:'ท็อปปิ้ง',pu:'กระปุก',uu:'กระปุก',cv:1,cost:165},
+{id:'p57',n:'จูนิเปอร์ท็อปปิ้งมะม่วง',c:'C',cn:'ท็อปปิ้ง',pu:'กระปุก',uu:'กระปุก',cv:1,cost:88},
+{id:'p58',n:'สตอเบอรี่แช่แข็ง',c:'C',cn:'ท็อปปิ้ง',pu:'ถุง',uu:'ถุง',cv:1,cost:115},
+{id:'p59',n:'ผงชีสของทอด',c:'C',cn:'ของทอด',pu:'ถุง',uu:'ถุง',cv:1,cost:145},
+{id:'p60',n:'ผงปาปิก้าของทอด',c:'C',cn:'ของทอด',pu:'ถุง',uu:'ถุง',cv:1,cost:145},
+{id:'p61',n:'น้ำมันทอด',c:'C',cn:'ของทอด',pu:'ขวด',uu:'ขวด',cv:1,cost:0},
+{id:'p62',n:'ถุงหิ้ว 6x14',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'แพ็ค',cv:1,cost:35},
+{id:'p63',n:'ถุงหิ้ว 8x16',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'แพ็ค',cv:1,cost:55},
+{id:'p64',n:'ถุงหิ้ว 9x18',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'แพ็ค',cv:1,cost:65},
+{id:'p65',n:'ถุงกระดาษ XL',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'ใบ',cv:50,cost:85},
+{id:'p66',n:'ถุงกระดาษ 85g กลาง',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'ใบ',cv:50,cost:60},
+{id:'p67',n:'ถุงกระดาษเล็ก',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'ใบ',cv:50,cost:27.5},
+{id:'p68',n:'แก้วสกรีน 12oz',c:'D',cn:'แพ็คเกจ',pu:'ชุด',uu:'ใบ',cv:1000,cost:2800},
+{id:'p69',n:'แก้วสกรีน 16oz',c:'D',cn:'แพ็คเกจ',pu:'ชุด',uu:'ใบ',cv:1000,cost:3300},
+{id:'p70',n:'แก้วกระดาษ 22oz',c:'D',cn:'แพ็คเกจ',pu:'ชุด',uu:'ใบ',cv:1000,cost:3500},
+{id:'p71',n:'ถาดใส่ขนม 4x6',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'ใบ',cv:1,cost:125},
+{id:'p72',n:'กล่องใส่ขนม 135x197mm',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'ใบ',cv:1,cost:185},
+{id:'p73',n:'ถ้วย 3oz',c:'D',cn:'แพ็คเกจ',pu:'แถว',uu:'ใบ',cv:1,cost:45},
+{id:'p74',n:'ถ้วย 5oz',c:'D',cn:'แพ็คเกจ',pu:'แถว',uu:'ใบ',cv:1,cost:55},
+{id:'p75',n:'ถุงบีบวิปครีม',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'ใบ',cv:1,cost:120},
+{id:'p76',n:'กล่องพลาสติกกลม R5-170',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'ใบ',cv:50,cost:145},
+{id:'p77',n:'กล่องฝาทึบ 750',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'ใบ',cv:50,cost:165},
+{id:'p78',n:'กล่องฝาทึบ 850',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'ใบ',cv:50,cost:175},
+{id:'p79',n:'กล่อง PC13 ปังวิบ',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'ใบ',cv:50,cost:155},
+{id:'p80',n:'ถ้วย 100g+ฝา D95',c:'D',cn:'แพ็คเกจ',pu:'ชุด',uu:'ชุด',cv:50,cost:115},
+{id:'p81',n:'ถ้วย 24oz',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'ชุด',cv:50,cost:90},
+{id:'p82',n:'ช้อน C118',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'แพ็ค',cv:1,cost:69},
+{id:'p83',n:'ส้อมสั้นขาว',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'แพ็ค',cv:1,cost:35},
+{id:'p84',n:'ช้อนส้อมสีขาวใหญ่',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'คู่',cv:50,cost:69},
+{id:'p85',n:'ธงญี่ปุ่น',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'แพ็ค',cv:1,cost:50},
+{id:'p86',n:'ถุงร้อน 5x8',c:'D',cn:'แพ็คเกจ',pu:'ห่อ',uu:'ห่อ',cv:1,cost:45},
+{id:'p87',n:'โหลมือบีบ+ช้อน',c:'D',cn:'แพ็คเกจ',pu:'ชิ้น',uu:'ชิ้น',cv:1,cost:209},
+{id:'p88',n:'ถุงมือ',c:'D',cn:'แพ็คเกจ',pu:'ห่อ',uu:'ห่อ',cv:1,cost:139},
+{id:'p89',n:'กล่อง R5',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'แพ็ค',cv:1,cost:130},
+{id:'p90',n:'กล่อง 5H',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'แพ็ค',cv:1,cost:160},
+{id:'p91',n:'TC13 OPS',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'แพ็ค',cv:1,cost:170},
+{id:'p92',n:'กระดาษโรตี',c:'D',cn:'แพ็คเกจ',pu:'กก.',uu:'กก.',cv:1,cost:68},
+{id:'p93',n:'ถาดแดงขนมปัง',c:'D',cn:'แพ็คเกจ',pu:'แถว',uu:'แถว',cv:1,cost:95},
+{id:'p94',n:'กระดาษคราฟเล็ก',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'แพ็ค',cv:1,cost:40},
+{id:'p95',n:'กระดาษคราฟกลาง',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'แพ็ค',cv:1,cost:50},
+{id:'p96',n:'กระดาษคราฟใหญ่',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'แพ็ค',cv:1,cost:70},
+{id:'p97',n:'หลอดห่อฟิล์ม',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'แพ็ค',cv:1,cost:45},
+{id:'p98',n:'ถุงสายเดี่ยว',c:'D',cn:'แพ็คเกจ',pu:'แพ็ค',uu:'แพ็ค',cv:1,cost:26},
+{id:'p99',n:'กะทิ',c:'E',cn:'น้ำ',pu:'ขวด',uu:'ขวด',cv:1,cost:0},
+{id:'p100',n:'ไซรัปลองบีชมะพร้าว',c:'E',cn:'น้ำ',pu:'ขวด',uu:'ขวด',cv:1,cost:150},
+{id:'p101',n:'ไซรัปลองบีชลิ้นจี่',c:'E',cn:'น้ำ',pu:'ขวด',uu:'ขวด',cv:1,cost:150},
+{id:'p102',n:'ไซรัปลองบีชคาราเมล',c:'E',cn:'น้ำ',pu:'ขวด',uu:'ขวด',cv:1,cost:155},
+{id:'p103',n:'ไซรัปลองบีชบราวชูก้า',c:'E',cn:'น้ำ',pu:'ขวด',uu:'ขวด',cv:1,cost:145},
+{id:'p104',n:'ผงติ่งฟงรสนม',c:'E',cn:'น้ำ',pu:'ถุง',uu:'ถุง',cv:1,cost:160},
+{id:'p105',n:'ผงติ่งฟงชาเขียว 900g',c:'E',cn:'น้ำ',pu:'ถุง',uu:'ถุง',cv:1,cost:178},
+{id:'p106',n:'ผงติ่งฟงชาเย็น 900g',c:'E',cn:'น้ำ',pu:'ถุง',uu:'ถุง',cv:1,cost:178},
+{id:'p107',n:'ผงติ่งฟงช็อกโกแลต 900g',c:'E',cn:'น้ำ',pu:'ถุง',uu:'ถุง',cv:1,cost:350},
+{id:'p108',n:'นมสดเมจิ 2L',c:'E',cn:'น้ำ',pu:'แกลลอน',uu:'แกลลอน',cv:1,cost:95},
+{id:'p109',n:'นมข้นจืด คาร์เนชั่น',c:'E',cn:'น้ำ',pu:'ลัง',uu:'ขวด',cv:12,cost:768},
+{id:'p110',n:'กะทิกล่อง 1000ml',c:'E',cn:'น้ำ',pu:'กล่อง',uu:'กล่อง',cv:1,cost:75},
+{id:'p111',n:'น้ำมะพร้าวแท้',c:'E',cn:'น้ำ',pu:'แพ็ค',uu:'ขวด',cv:3,cost:214},
+{id:'p112',n:'เมจิโยเกิร์ต',c:'E',cn:'น้ำ',pu:'กระปุก',uu:'กระปุก',cv:1,cost:49},
+{id:'p113',n:'โกโก้ริชสีเข้ม',c:'E',cn:'น้ำ',pu:'ถุง',uu:'ถุง',cv:1,cost:190},
+{id:'p114',n:'นมข้นหวาน คาร์เนชั่น',c:'E',cn:'น้ำ',pu:'ลัง',uu:'ถุง',cv:12,cost:950},
+{id:'p115',n:'เฮลแดง 710ml',c:'E',cn:'น้ำ',pu:'ลัง',uu:'ขวด',cv:12,cost:780},
+{id:'p116',n:'เอโร่ลิ้นจี่',c:'E',cn:'น้ำ',pu:'กระป๋อง',uu:'กระป๋อง',cv:3,cost:225},
+{id:'p117',n:'ทีพอทนมข้นหวาน',c:'E',cn:'น้ำ',pu:'ลัง',uu:'ถุง',cv:8,cost:859},
+{id:'p118',n:'ดรีมมี่ ครีมเทียม',c:'E',cn:'น้ำ',pu:'ถุง',uu:'ถุง',cv:1,cost:125},
+{id:'p119',n:'ชาตรามือชาเขียว',c:'E',cn:'น้ำ',pu:'ถุง',uu:'ถุง',cv:1,cost:160},
+{id:'p120',n:'เอโร่ น้ำมะม่วงดอกไม้',c:'E',cn:'น้ำ',pu:'ถุง',uu:'ถุง',cv:1,cost:129},
+{id:'p121',n:'เอโร่ เวเฟอร์ครีมช็อค',c:'E',cn:'น้ำ',pu:'กระปุก',uu:'กระปุก',cv:1,cost:99},
+{id:'p122',n:'กาแฟ',c:'E',cn:'น้ำ',pu:'ถุง',uu:'ถุง',cv:1,cost:105},
+{id:'p123',n:'บ๊วย',c:'E',cn:'น้ำ',pu:'กระปุก',uu:'กระปุก',cv:1,cost:85},
+{id:'p124',n:'น้ำผึ้ง',c:'E',cn:'น้ำ',pu:'กก.',uu:'กก.',cv:1,cost:90},
+{id:'p125',n:'ชาไทยตรามือ',c:'E',cn:'น้ำ',pu:'ถุง',uu:'ถุง',cv:1,cost:80},
+{id:'p126',n:'ชาเขียวตรามือ',c:'E',cn:'น้ำ',pu:'ถุง',uu:'ถุง',cv:1,cost:80},
+{id:'p127',n:'ผงมัทฉะแท้ 100%',c:'E',cn:'น้ำ',pu:'ถุง',uu:'ถุง',cv:1,cost:255},
+{id:'p128',n:'ผงคอฟฟี่เมต 1000g',c:'E',cn:'น้ำ',pu:'ถุง',uu:'ถุง',cv:1,cost:105},
+{id:'p129',n:'ผงปั่นเฟรปเป้ Longbeach',c:'E',cn:'น้ำ',pu:'ถุง',uu:'ถุง',cv:1,cost:105},
+{id:'p130',n:'ผงปั่นสมูตตี้สีแดง',c:'E',cn:'น้ำ',pu:'ถุง',uu:'ถุง',cv:1,cost:105},
+{id:'p131',n:'ไอติมวนิลา',c:'F',cn:'ไอติม',pu:'กล่อง',uu:'กล่อง',cv:1,cost:326.17},
+{id:'p132',n:'ไอติมฮอกไกโด',c:'F',cn:'ไอติม',pu:'กล่อง',uu:'กล่อง',cv:1,cost:326.17},
+{id:'p133',n:'ไข่ไก่ เบอร์ 2',c:'O',cn:'อื่นๆ',pu:'แผง',uu:'ฟอง',cv:30,cost:125},
+{id:'p134',n:'สีผสมอาหาร เขียวใบเตย',c:'O',cn:'อื่นๆ',pu:'ขวด',uu:'ขวด',cv:1,cost:25},
+{id:'p135',n:'ทิชชู่เช็ดปาก',c:'O',cn:'อื่นๆ',pu:'แพ็ค',uu:'แพ็ค',cv:1,cost:18},
+{id:'p136',n:'น้ำยาล้างจาน แกลลอน',c:'O',cn:'อื่นๆ',pu:'แกลลอน',uu:'แกลลอน',cv:1,cost:99},
+{id:'p137',n:'ฟองน้ำล้างจาน',c:'O',cn:'อื่นๆ',pu:'ชิ้น',uu:'ชิ้น',cv:1,cost:10},
+{id:'p138',n:'กล่อง super lock 7200ml',c:'O',cn:'อื่นๆ',pu:'กล่อง',uu:'กล่อง',cv:1,cost:165},
+{id:'p139',n:'เครื่องชั่ง',c:'O',cn:'อื่นๆ',pu:'ชิ้น',uu:'ชิ้น',cv:1,cost:330},
+{id:'p140',n:'ถุงขยะ',c:'O',cn:'อื่นๆ',pu:'กก.',uu:'กก.',cv:1,cost:40},
+{id:'p141',n:'ถุงร้อน 5x8 ครึ่งกิโล',c:'O',cn:'อื่นๆ',pu:'ห่อ',uu:'ห่อ',cv:1,cost:45}
+];
+
+let stock={}, logs=[], costLogs=[], mMode='in', mPid=null;
+P.forEach(p=>{stock[p.id]=0;});
+
+const catLabel={'A':'ขนมปัง','B':'ซอส/ไส้/เนย','C':'ของแห้ง/ทอด','D':'แพ็คเกจ','E':'น้ำ/เครื่องดื่ม','F':'ไอติม','O':'อื่นๆ'};
+const catColors={'A':'#3B6D11','B':'#185FA5','C':'#854F0B','D':'#534AB7','E':'#0F6E56','F':'#993556','O':'#5F5E5A'};
+const catBg={'A':'#EAF3DE','B':'#E6F1FB','C':'#FAEEDA','D':'#EEEDFE','E':'#E1F5EE','F':'#FBEAF0','O':'#F1EFE8'};
+
+function thb(n){return '฿'+parseFloat(n).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2});}
+function fmtQ(n){return n%1===0?n.toString():parseFloat(n).toFixed(2);}
+function fmtDt(d){const dt=new Date(d);return dt.toLocaleDateString('th-TH',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+dt.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});}
+function todayStr(){return new Date().toLocaleDateString('th-TH',{day:'2-digit',month:'2-digit',year:'numeric'});}
+function isToday(ts){const d=new Date(ts),n=new Date();return d.getDate()===n.getDate()&&d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear();}
+function isThisWeek(ts){return (Date.now()-ts)<7*24*60*60*1000;}
+
+function renderStats(){
+  const tot=P.length, zero=P.filter(p=>(stock[p.id]||0)===0).length;
+  const low=P.filter(p=>{const q=stock[p.id]||0;return q>0&&q<5;}).length;
+  const ok=tot-zero-low;
+  const todayCost=costLogs.filter(l=>isToday(l.date)).reduce((s,l)=>s+l.total,0);
+  document.getElementById('stats-row').innerHTML=`
+    <div class="scard scard-teal"><div class="scard-label"><i class="ti ti-archive" aria-hidden="true"></i> รายการทั้งหมด</div><div class="scard-value">${tot}</div><div class="scard-sub">รายการสินค้า</div></div>
+    <div class="scard scard-green"><div class="scard-label"><i class="ti ti-check" aria-hidden="true"></i> มีในสต็อก</div><div class="scard-value">${ok}</div><div class="scard-sub">รายการ</div></div>
+    <div class="scard scard-amber"><div class="scard-label"><i class="ti ti-alert-triangle" aria-hidden="true"></i> ใกล้หมด</div><div class="scard-value">${low}</div><div class="scard-sub">(&lt;5 หน่วย)</div></div>
+    <div class="scard scard-red"><div class="scard-label"><i class="ti ti-x" aria-hidden="true"></i> หมดสต็อก</div><div class="scard-value">${zero}</div><div class="scard-sub">รายการ</div></div>
+    <div class="scard scard-purple"><div class="scard-label"><i class="ti ti-coin" aria-hidden="true"></i> ต้นทุนวันนี้</div><div class="scard-value" style="font-size:16px">${thb(todayCost)}</div><div class="scard-sub">${costLogs.filter(l=>isToday(l.date)).length} รายการซื้อ</div></div>
+  `;
+}
+
+function renderStock(){
+  const q=document.getElementById('q').value.toLowerCase();
+  const fc=document.getElementById('fcat').value;
+  const fs=document.getElementById('fst').value;
+  const list=P.filter(p=>{
+    if(q&&!p.n.toLowerCase().includes(q))return false;
+    if(fc&&p.c!==fc)return false;
+    const qty=stock[p.id]||0;
+    if(fs==='low'&&!(qty>0&&qty<5))return false;
+    if(fs==='zero'&&qty!==0)return false;
+    return true;
+  });
+  const tb=document.getElementById('stock-tbody');
+  if(!list.length){tb.innerHTML='<tr><td colspan="6"><div class="empty">ไม่พบสินค้าที่ค้นหา</div></td></tr>';return;}
+  tb.innerHTML=list.map(p=>{
+    const qty=stock[p.id]||0;
+    const qc=qty===0?'qty-zero':qty<5?'qty-low':'qty-ok';
+    return `<tr>
+      <td><div class="name-cell"><span>${p.n}</span><span class="subname">${p.cn}</span></div></td>
+      <td><span class="badge b${p.c}">${p.c}</span></td>
+      <td style="font-size:12px">${p.cost>0?thb(p.cost):'-'}</td>
+      <td style="font-size:12px;color:var(--color-text-secondary)">${p.pu}</td>
+      <td><span class="${qc}">${fmtQ(qty)}</span> <span style="font-size:11px;color:var(--color-text-secondary)">${p.uu}</span></td>
+      <td style="text-align:right;white-space:nowrap">
+        <button class="btn btn-in btn-sm" onclick="openModal('in','${p.id}')"><i class="ti ti-arrow-down" aria-hidden="true"></i> รับ</button>
+        <button class="btn btn-out btn-sm" onclick="openModal('out','${p.id}')" style="margin-left:4px"><i class="ti ti-arrow-up" aria-hidden="true"></i> จ่าย</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderCost(){
+  const df=document.getElementById('cost-date-filter').value;
+  const filtered=costLogs.filter(l=>df==='all'?true:df==='today'?isToday(l.date):isThisWeek(l.date));
+  const total=filtered.reduce((s,l)=>s+l.total,0);
+  const byDay={};
+  filtered.forEach(l=>{
+    const dk=new Date(l.date).toLocaleDateString('th-TH');
+    byDay[dk]=(byDay[dk]||0)+l.total;
+  });
+
+  const todayItems=costLogs.filter(l=>isToday(l.date));
+  const todayTotal=todayItems.reduce((s,l)=>s+l.total,0);
+  const todayCount=todayItems.length;
+  const byCat={};
+  todayItems.forEach(l=>{const prod=P.find(p=>p.id===l.pid);if(prod)byCat[prod.c]=(byCat[prod.c]||0)+l.total;});
+  const catEntries=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+
+  document.getElementById('today-summary').innerHTML=`
+    <div class="cost-header">
+      <div class="cost-title"><i class="ti ti-calendar" aria-hidden="true" style="font-size:15px;vertical-align:-2px;margin-right:6px"></i>สรุปต้นทุนวันนี้ – ${todayStr()}</div>
+      <button class="btn btn-teal btn-sm" onclick="openModal('cost-buy',null)"><i class="ti ti-plus" aria-hidden="true"></i> บันทึกซื้อ</button>
+    </div>
+    <div class="cost-grid" style="margin-bottom:${catEntries.length>0?.75:0}rem">
+      <div class="cost-mini"><div class="cost-mini-label">รวมต้นทุนวันนี้</div><div class="cost-mini-val">${thb(todayTotal)}</div></div>
+      <div class="cost-mini"><div class="cost-mini-label">จำนวนรายการซื้อ</div><div class="cost-mini-val">${todayCount} รายการ</div></div>
+      ${catEntries.length>0?'<div class="cost-mini"><div class="cost-mini-label">หมวดใช้จ่ายสูงสุด</div><div class="cost-mini-val">'+catLabel[catEntries[0][0]]+'</div></div>':''}
+    </div>
+    ${catEntries.length>0?`<div style="font-size:12px;color:#27500A;font-weight:500;margin-bottom:6px">แบ่งตามหมวดหมู่วันนี้</div>`+''+catEntries.map(([cat,amt])=>`<div class="cost-bar"><span class="cost-bar-label">${catLabel[cat]}</span><div class="cost-bar-track"><div class="cost-bar-fill" style="width:${Math.round(amt/todayTotal*100)}%"></div></div><span class="cost-bar-val">${thb(amt)}</span></div>`).join(''):'<div style="font-size:13px;color:#3B6D11">ยังไม่มีการบันทึกซื้อวันนี้</div>'}
+  `;
+
+  const allByCat={};
+  costLogs.forEach(l=>{const prod=P.find(p=>p.id===l.pid);if(prod)allByCat[prod.c]=(allByCat[prod.c]||0)+l.total;});
+  const allTotal=Object.values(allByCat).reduce((s,v)=>s+v,0);
+  const catBarsEl=document.getElementById('cat-bars');
+  if(allTotal===0){catBarsEl.innerHTML='<div style="font-size:13px;color:var(--color-text-secondary);padding:.5rem 0">ยังไม่มีข้อมูล</div>';
+  } else {
+    catBarsEl.innerHTML=Object.entries(allByCat).sort((a,b)=>b[1]-a[1]).map(([cat,amt])=>`
+      <div class="cost-bar" style="margin-bottom:6px">
+        <span class="cost-bar-label" style="color:${catColors[cat]}">${catLabel[cat]}</span>
+        <div class="cost-bar-track" style="background:${catBg[cat]}"><div class="cost-bar-fill" style="width:${Math.round(amt/allTotal*100)}%;background:${catColors[cat]}"></div></div>
+        <span class="cost-bar-val" style="color:${catColors[cat]}">${thb(amt)}</span>
+      </div>`).join('');
+  }
+
+  const tb=document.getElementById('cost-tbody');
+  const rev=[...filtered].reverse();
+  if(!rev.length){tb.innerHTML='<tr><td colspan="6"><div class="empty">ไม่มีรายการซื้อ</div></td></tr>';return;}
+  tb.innerHTML=rev.map(l=>{
+    const prod=P.find(p=>p.id===l.pid);
+    return `<tr class="log-cost">
+      <td style="font-size:12px;color:var(--color-text-secondary)">${fmtDt(l.date)}</td>
+      <td><div class="name-cell"><span>${prod?prod.n:l.pid}</span><span class="subname">${prod?catLabel[prod.c]:''}</span></div></td>
+      <td style="font-size:13px">${fmtQ(l.qty)} ${prod?prod.uu:''}</td>
+      <td style="font-size:13px">${thb(l.price)}</td>
+      <td style="font-weight:500;color:#27500A">${thb(l.total)}</td>
+      <td style="font-size:12px;color:var(--color-text-secondary)">${l.note||'-'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderLog(){
+  const q=document.getElementById('lq').value.toLowerCase();
+  const lt=document.getElementById('ltype').value;
+  const list=[...logs].reverse().filter(l=>{
+    if(lt&&l.type!==lt)return false;
+    if(q&&!l.name.toLowerCase().includes(q)&&!(l.note||'').includes(q))return false;
+    return true;
+  });
+  const tb=document.getElementById('log-tbody');
+  if(!list.length){tb.innerHTML='<tr><td colspan="5"><div class="empty">ยังไม่มีประวัติ</div></td></tr>';return;}
+  tb.innerHTML=list.map(l=>{
+    const isIn=l.type==='in';
+    return `<tr class="${isIn?'log-in':'log-out'}">
+      <td style="font-size:12px;color:var(--color-text-secondary)">${fmtDt(l.date)}</td>
+      <td><div class="name-cell"><span>${l.name}</span><span class="subname">${l.unit}</span></div></td>
+      <td>${isIn?'<span class="badge" style="background:#E1F5EE;color:#085041">รับเข้า</span>':'<span class="badge" style="background:#FAECE7;color:#712B13">จ่ายออก</span>'}</td>
+      <td style="font-weight:500;color:${isIn?'#085041':'#712B13'}">${isIn?'+':'-'}${fmtQ(l.qty)}</td>
+      <td style="font-size:12px;color:var(--color-text-secondary)">${l.note||'-'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function showTab(t){
+  ['stock','cost','log'].forEach(s=>{
+    document.getElementById('tab-'+s).className=s===t?'':'section-hidden';
+  });
+  document.querySelectorAll('.nav-tab').forEach((el,i)=>{
+    el.className='nav-tab'+((['stock','cost','log'][i]===t)?' active':'');
+  });
+  if(t==='cost')renderCost();
+  if(t==='log')renderLog();
+}
+
+function openModal(mode,pid){
+  mMode=mode; mPid=pid;
+  const sel=document.getElementById('mprod');
+  sel.innerHTML=P.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${p.n} (${p.uu})</option>`).join('');
+  const strip=document.getElementById('mstrip');
+  const isCostBuy=mode==='cost-buy';
+  strip.className='modal-top-strip '+(isCostBuy?'strip-cost':mode==='in'?'strip-in':'strip-out');
+  document.getElementById('mtitle').textContent=isCostBuy?'บันทึกซื้อสินค้า (ต้นทุน)':mode==='in'?'รับสินค้าเข้าสต็อก':'จ่ายสินค้าออก';
+  document.getElementById('msubmit').textContent=isCostBuy?'บันทึกต้นทุน':mode==='in'?'บันทึกรับเข้า':'บันทึกจ่ายออก';
+  document.getElementById('mprice-wrap').style.display=isCostBuy?'block':'none';
+  document.getElementById('mtotal-row').style.display=isCostBuy?'block':'none';
+  document.getElementById('mqty-wrap').style.display='block';
+  document.getElementById('mqty').value='';
+  document.getElementById('mprice').value='';
+  document.getElementById('mnote').value='';
+  document.getElementById('mtotal').textContent='฿0';
+  const info=document.getElementById('minfo');
+  if(isCostBuy){
+    const prod=P.find(p=>p.id===(pid||P[0].id));
+    if(prod&&prod.cost>0){info.style.display='block';info.textContent='ราคาอ้างอิงในระบบ: '+thb(prod.cost)+' / '+prod.pu;}
+    else info.style.display='none';
+  } else info.style.display='none';
+  document.getElementById('mwrap').className='modal-wrap open';
+}
+
+function onProdChange(){
+  if(mMode==='cost-buy'){
+    const pid=document.getElementById('mprod').value;
+    const prod=P.find(p=>p.id===pid);
+    const info=document.getElementById('minfo');
+    if(prod&&prod.cost>0){info.style.display='block';info.textContent='ราคาอ้างอิงในระบบ: '+thb(prod.cost)+' / '+prod.pu;}
+    else info.style.display='none';
+    onPriceChange();
+  }
+}
+
+function onQtyChange(){if(mMode==='cost-buy')onPriceChange();}
+function onPriceChange(){
+  const qty=parseFloat(document.getElementById('mqty').value)||0;
+  const price=parseFloat(document.getElementById('mprice').value)||0;
+  document.getElementById('mtotal').textContent=thb(qty*price);
+}
+
+function closeModal(){document.getElementById('mwrap').className='modal-wrap';}
+
+function submitModal(){
+  const pid=document.getElementById('mprod').value;
+  const qty=parseFloat(document.getElementById('mqty').value);
+  const note=document.getElementById('mnote').value.trim();
+  if(!pid||!qty||qty<=0){alert('กรุณากรอกจำนวนให้ถูกต้อง');return;}
+  const prod=P.find(p=>p.id===pid);
+  if(mMode==='cost-buy'){
+    const price=parseFloat(document.getElementById('mprice').value)||0;
+    costLogs.push({date:Date.now(),pid,qty,price,total:qty*price,note});
+    stock[pid]=(stock[pid]||0)+qty;
+    logs.push({date:Date.now(),type:'in',pid,name:prod.n,qty,unit:prod.uu,note:'ซื้อเข้า'+(note?' – '+note:'')});
+  } else {
+    if(mMode==='out'&&(stock[pid]||0)<qty){alert('สินค้าในสต็อกไม่พอ (คงเหลือ: '+fmtQ(stock[pid]||0)+' '+prod.uu+')');return;}
+    if(mMode==='in')stock[pid]=(stock[pid]||0)+qty;
+    else stock[pid]=(stock[pid]||0)-qty;
+    logs.push({date:Date.now(),type:mMode,pid,name:prod.n,qty,unit:prod.uu,note});
+  }
+  closeModal();
+  renderStats();
+  renderStock();
+}
+
+renderStats();
+renderStock();
+</script>
